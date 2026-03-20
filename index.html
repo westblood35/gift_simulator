@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kampanya Kural Motoru v3</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#08090b;--s1:#0f1014;--s2:#14161b;--s3:#1a1d24;--s4:#20242d;
+  --b1:#1e2229;--b2:#272d38;--b3:#313847;--b4:#3d4659;
+  --tx:#e2e8f8;--t2:#8892aa;--t3:#4d5670;--t4:#2e3449;
+  --ac:#6c8aff;--ac2:#a5b4fc;--acbg:rgba(108,138,255,.1);--acb2:rgba(108,138,255,.18);
+  --gr:#3ecf8e;--grbg:rgba(62,207,142,.1);--grb2:rgba(62,207,142,.18);
+  --am:#f5a623;--ambg:rgba(245,166,35,.1);
+  --or:#ff7043;--orbg:rgba(255,112,67,.1);
+  --rd:#ff5370;--rdbg:rgba(255,83,112,.1);
+  --pu:#b388ff;--pubg:rgba(179,136,255,.1);
+  --cy:#26c6da;--cybg:rgba(38,198,218,.1);
+  --font:'Outfit',sans-serif;--mono:'JetBrains Mono',monospace;
+  --r4:4px;--r6:6px;--r8:8px;--r10:10px;--r12:12px;--r16:16px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--tx);font-family:var(--font);min-height:100vh;font-size:14px;line-height:1.5;}
+input,select,textarea{font-family:var(--font);font-size:13px;background:var(--s3);border:1px solid var(--b2);border-radius:var(--r6);color:var(--tx);padding:8px 11px;outline:none;transition:border .15s,background .15s;width:100%;}
+input:focus,select:focus{border-color:var(--ac);background:var(--s4);}
+select option{background:var(--s2);}
+button{font-family:var(--font);cursor:pointer;transition:all .15s;border:none;}
+
+/* LAYOUT */
+.shell{display:grid;grid-template-columns:220px 1fr;min-height:100vh;}
+.sidebar{background:var(--s1);border-right:1px solid var(--b1);display:flex;flex-direction:column;}
+.logo{padding:18px 16px;border-bottom:1px solid var(--b1);}
+.logo-title{font-size:13px;font-weight:800;letter-spacing:.1em;color:var(--ac2);text-transform:uppercase;}
+.logo-sub{font-size:10px;color:var(--t3);font-family:var(--mono);margin-top:2px;}
+.nav-sec{font-size:10px;letter-spacing:.1em;color:var(--t3);text-transform:uppercase;padding:14px 16px 5px;font-family:var(--mono);}
+.nav-item{display:flex;align-items:center;gap:8px;padding:8px 16px;font-size:13px;color:var(--t2);cursor:pointer;border-left:2px solid transparent;font-weight:500;transition:all .12s;}
+.nav-item:hover{color:var(--tx);background:var(--s2);}
+.nav-item.active{color:var(--ac2);border-left-color:var(--ac);background:var(--acbg);}
+.nav-dot{width:5px;height:5px;border-radius:50%;background:currentColor;flex-shrink:0;}
+.main{overflow-y:auto;height:100vh;background:var(--bg);}
+.page{padding:26px 28px;display:none;}
+.page.active{display:block;}
+.topbar{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:22px;}
+.page-title{font-size:19px;font-weight:800;}
+.page-sub{font-size:11px;color:var(--t2);font-family:var(--mono);margin-top:3px;}
+
+/* BUTTONS */
+.btn{padding:8px 16px;border-radius:var(--r6);font-size:13px;font-weight:600;}
+.btn-primary{background:var(--ac);color:#fff;} .btn-primary:hover{background:var(--ac2);color:#0a0c14;}
+.btn-ghost{background:transparent;color:var(--t2);border:1px solid var(--b2);} .btn-ghost:hover{color:var(--tx);border-color:var(--b3);}
+.btn-success{background:var(--grbg);color:var(--gr);border:1px solid rgba(62,207,142,.25);} .btn-success:hover{background:var(--grb2);}
+.btn-danger{background:var(--rdbg);color:var(--rd);border:1px solid rgba(255,83,112,.2);} .btn-danger:hover{background:rgba(255,83,112,.2);}
+.btn-sm{padding:5px 12px;font-size:12px;} .btn-xs{padding:3px 8px;font-size:11px;}
+
+/* CARDS */
+.card{background:var(--s1);border:1px solid var(--b1);border-radius:var(--r10);overflow:hidden;margin-bottom:14px;}
+.card-hd{padding:13px 16px;border-bottom:1px solid var(--b1);display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.card-title{font-size:13px;font-weight:700;}
+.card-body{padding:16px;}
+
+/* BADGES */
+.badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:99px;font-size:10px;font-weight:700;font-family:var(--mono);}
+.b-ac{background:var(--acbg);color:var(--ac2);}
+.b-gr{background:var(--grbg);color:var(--gr);}
+.b-am{background:var(--ambg);color:var(--am);}
+.b-or{background:var(--orbg);color:var(--or);}
+.b-rd{background:var(--rdbg);color:var(--rd);}
+.b-pu{background:var(--pubg);color:var(--pu);}
+.b-cy{background:var(--cybg);color:var(--cy);}
+.b-t3{background:var(--s3);color:var(--t2);}
+
+/* STATS */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px;}
+.stat{background:var(--s1);border:1px solid var(--b1);border-radius:var(--r10);padding:14px 16px;}
+.stat-lbl{font-size:10px;color:var(--t3);font-family:var(--mono);text-transform:uppercase;letter-spacing:.07em;}
+.stat-val{font-size:24px;font-weight:800;margin:4px 0 2px;}
+.stat-note{font-size:11px;color:var(--t2);}
+
+/* TABLE */
+table{width:100%;border-collapse:collapse;}
+th{text-align:left;padding:9px 12px;font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--t3);border-bottom:1px solid var(--b1);font-family:var(--mono);}
+td{padding:10px 12px;border-bottom:1px solid var(--b1);font-size:13px;vertical-align:middle;}
+tr:last-child td{border-bottom:none;}
+tbody tr:hover td{background:var(--s2);}
+
+/* ══ RULE CARD ══ */
+.rule-card{background:var(--s2);border:1px solid var(--b1);border-radius:var(--r10);padding:0;margin-bottom:10px;overflow:hidden;transition:border .15s;}
+.rule-card:hover{border-color:var(--b3);}
+.rule-card.disabled{opacity:.4;}
+.rule-card-head{display:flex;align-items:center;gap:10px;padding:13px 16px;border-bottom:1px solid var(--b1);background:var(--s1);}
+.rule-card-name{font-size:14px;font-weight:700;flex:1;}
+.rule-card-body{padding:14px 16px;display:grid;grid-template-columns:1fr auto;gap:16px;align-items:start;}
+.rule-conditions{display:flex;flex-direction:column;gap:6px;}
+.rule-cond-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.rule-cond-label{font-size:11px;color:var(--t2);}
+.cond-chip{display:inline-flex;align-items:center;gap:4px;background:var(--s3);border:1px solid var(--b2);border-radius:var(--r4);padding:3px 9px;font-size:12px;font-family:var(--mono);color:var(--tx);}
+.logic-chip{display:inline-flex;align-items:center;padding:2px 8px;border-radius:var(--r4);font-size:10px;font-weight:800;font-family:var(--mono);letter-spacing:.06em;}
+.logic-and{background:rgba(108,138,255,.15);color:var(--ac2);}
+.logic-or{background:rgba(245,166,35,.15);color:var(--am);}
+.rule-gift-area{display:flex;flex-direction:column;align-items:flex-end;gap:5px;}
+.gift-pill{display:inline-flex;align-items:center;gap:6px;background:var(--grbg);border:1px solid rgba(62,207,142,.2);border-radius:var(--r6);padding:5px 12px;font-size:13px;font-weight:700;color:var(--gr);}
+.rule-meta{font-size:11px;color:var(--t3);font-family:var(--mono);text-align:right;}
+
+/* ══ MODAL ══ */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:300;align-items:flex-start;justify-content:center;padding:24px;overflow-y:auto;}
+.overlay.open{display:flex;}
+.modal{background:var(--s1);border:1px solid var(--b2);border-radius:var(--r16);padding:0;width:640px;max-width:100%;margin:auto;}
+.modal-head{padding:20px 24px 16px;border-bottom:1px solid var(--b1);}
+.modal-title{font-size:17px;font-weight:800;}
+.modal-body{padding:20px 24px;max-height:70vh;overflow-y:auto;}
+.modal-foot{padding:14px 24px;border-top:1px solid var(--b1);display:flex;gap:8px;justify-content:flex-end;}
+.sec-label{font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.1em;font-family:var(--mono);margin:16px 0 8px;padding-bottom:6px;border-bottom:1px solid var(--b1);}
+.sec-label:first-child{margin-top:0;}
+.form-row{display:grid;gap:10px;margin-bottom:10px;}
+.form-2{grid-template-columns:1fr 1fr;}
+.form-3{grid-template-columns:1fr 1fr 1fr;}
+.field{display:flex;flex-direction:column;gap:5px;}
+.field>label{font-size:11px;color:var(--t2);font-family:var(--mono);}
+
+/* ══ CONDITION BUILDER ══ */
+.cond-builder{background:var(--s2);border:1px solid var(--b2);border-radius:var(--r10);padding:14px;margin-bottom:10px;}
+.cond-builder-row{display:grid;grid-template-columns:auto 1fr 1fr auto auto 32px;gap:8px;align-items:start;margin-bottom:8px;}
+.cond-logic-pill{padding:4px 10px;border-radius:var(--r4);font-size:11px;font-weight:800;font-family:var(--mono);cursor:pointer;border:1px solid transparent;min-width:52px;text-align:center;}
+.cond-logic-pill.and{background:rgba(108,138,255,.15);color:var(--ac2);border-color:rgba(108,138,255,.3);}
+.cond-logic-pill.or{background:rgba(245,166,35,.15);color:var(--am);border-color:rgba(245,166,35,.3);}
+.del-btn{background:none;border:none;color:var(--t3);font-size:18px;line-height:1;padding:6px 4px;cursor:pointer;border-radius:var(--r4);}
+.del-btn:hover{color:var(--rd);background:var(--rdbg);}
+.add-cond-btn{background:none;border:1px dashed var(--b3);border-radius:var(--r6);color:var(--t2);padding:7px 12px;font-size:12px;font-family:var(--mono);width:100%;cursor:pointer;margin-top:4px;}
+.add-cond-btn:hover{border-color:var(--ac);color:var(--ac2);background:var(--acbg);}
+
+/* ══ MULTI-SELECT DROPDOWN ══ */
+.multi-select{position:relative;}
+.ms-trigger{background:var(--s3);border:1px solid var(--b2);border-radius:var(--r6);padding:7px 11px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:36px;transition:border .15s;}
+.ms-trigger:hover{border-color:var(--b3);}
+.ms-trigger.open{border-color:var(--ac);}
+.ms-chips{display:flex;flex-wrap:wrap;gap:4px;flex:1;}
+.ms-chip{display:inline-flex;align-items:center;gap:3px;background:var(--acbg);border:1px solid rgba(108,138,255,.3);border-radius:var(--r4);padding:1px 7px;font-size:11px;color:var(--ac2);font-family:var(--mono);}
+.ms-chip button{background:none;border:none;color:inherit;cursor:pointer;font-size:12px;padding:0;line-height:1;opacity:.7;}
+.ms-chip button:hover{opacity:1;}
+.ms-placeholder{font-size:12px;color:var(--t3);}
+.ms-arrow{font-size:10px;color:var(--t3);flex-shrink:0;transition:transform .15s;}
+.ms-arrow.open{transform:rotate(180deg);}
+.ms-dropdown{position:absolute;top:calc(100% + 4px);left:0;right:0;background:var(--s2);border:1px solid var(--b2);border-radius:var(--r8);z-index:100;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.4);}
+.ms-search{padding:8px 10px;border-bottom:1px solid var(--b1);}
+.ms-search input{background:var(--s3);border:1px solid var(--b2);border-radius:var(--r4);padding:5px 9px;font-size:12px;font-family:var(--mono);}
+.ms-options{max-height:180px;overflow-y:auto;}
+.ms-option{display:flex;align-items:center;gap:8px;padding:8px 12px;cursor:pointer;font-size:13px;font-family:var(--mono);}
+.ms-option:hover{background:var(--s3);}
+.ms-option.selected{background:var(--acbg);color:var(--ac2);}
+.ms-checkbox{width:14px;height:14px;border-radius:3px;border:1.5px solid var(--b3);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:9px;}
+.ms-option.selected .ms-checkbox{background:var(--ac);border-color:var(--ac);color:#fff;}
+.ms-group-label{font-size:10px;color:var(--t3);padding:8px 12px 4px;text-transform:uppercase;letter-spacing:.07em;font-family:var(--mono);}
+.ms-select-all{display:flex;align-items:center;gap:8px;padding:7px 12px;cursor:pointer;font-size:11px;color:var(--t2);border-bottom:1px solid var(--b1);font-family:var(--mono);}
+.ms-select-all:hover{color:var(--ac2);}
+
+/* ══ OPERATOR SELECT ══ */
+.op-select{background:var(--s3);border:1px solid var(--b2);border-radius:var(--r6);padding:7px 11px;color:var(--am);font-family:var(--mono);font-size:12px;font-weight:700;cursor:pointer;}
+
+/* ══ GIFT MULTI ══ */
+.gift-multi-area{display:flex;flex-direction:column;gap:8px;}
+.gift-row-item{display:grid;grid-template-columns:1fr 80px 28px;gap:8px;align-items:center;}
+
+/* ══ SIM ══ */
+.sim-entry{display:grid;grid-template-columns:120px 1fr 1fr 80px 28px;gap:8px;align-items:start;margin-bottom:8px;}
+.result-hit{background:var(--s2);border:1px solid var(--b1);border-radius:var(--r8);padding:12px 14px;margin-bottom:6px;}
+.result-hit-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;}
+.result-hit-name{font-size:13px;font-weight:700;}
+.result-hit-detail{font-size:11px;color:var(--t2);font-family:var(--mono);}
+.result-gifts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+.result-gift-tag{display:inline-flex;align-items:center;gap:4px;background:var(--grbg);border:1px solid rgba(62,207,142,.2);border-radius:var(--r6);padding:4px 10px;font-size:12px;color:var(--gr);font-weight:700;}
+
+/* SQL */
+.sql-pre{background:var(--s2);border:1px solid var(--b1);border-radius:var(--r8);padding:14px;font-family:var(--mono);font-size:12px;line-height:1.85;color:var(--t2);white-space:pre-wrap;overflow-x:auto;}
+.kw{color:var(--ac2);}.fn{color:var(--am);}.str{color:var(--gr);}.cm{color:var(--t4);font-style:italic;}.op{color:var(--or);}
+
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-thumb{background:var(--b2);border-radius:4px;}
+
+/* ANIMATIONS */
+@keyframes slideIn{from{opacity:0;transform:translateY(-6px);}to{opacity:1;transform:translateY(0);}}
+.rule-card{animation:slideIn .2s ease;}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-title">KuralMotoru</div>
+    <div class="logo-sub">kampanya v3.0</div>
+  </div>
+  <div class="nav-sec">Yönetim</div>
+  <div class="nav-item active" onclick="nav('dashboard')"><span class="nav-dot"></span>Özet</div>
+  <div class="nav-item" onclick="nav('rules')"><span class="nav-dot"></span>Kampanya Kuralları</div>
+  <div class="nav-sec">Tanımlar</div>
+  <div class="nav-item" onclick="nav('features')"><span class="nav-dot"></span>Ürün Özellikleri</div>
+  <div class="nav-item" onclick="nav('gifts')"><span class="nav-dot"></span>Hediye Kataloğu</div>
+  <div class="nav-item" onclick="nav('excluded')"><span class="nav-dot"></span>Hariç Stoklar</div>
+  <div class="nav-sec">Araçlar</div>
+  <div class="nav-item" onclick="nav('simulator')"><span class="nav-dot"></span>Simülatör</div>
+  <div class="nav-item" onclick="nav('sql')"><span class="nav-dot"></span>SQL Önizleme</div>
+</aside>
+
+<main class="main">
+
+<!-- DASHBOARD -->
+<div id="page-dashboard" class="page active">
+  <div class="topbar">
+    <div><div class="page-title">Kampanya Özeti</div><div class="page-sub">Aktif kural motoru durumu</div></div>
+    <button class="btn btn-primary btn-sm" onclick="openRuleModal()">+ Yeni Kural</button>
+  </div>
+  <div class="stats-row">
+    <div class="stat"><div class="stat-lbl">Aktif Kural</div><div class="stat-val" id="st-rules" style="color:var(--ac2)">0</div><div class="stat-note">tanımlı kampanya kuralı</div></div>
+    <div class="stat"><div class="stat-lbl">Özellik Grubu</div><div class="stat-val" id="st-features">0</div><div class="stat-note">ürün özellik tanımı</div></div>
+    <div class="stat"><div class="stat-lbl">Hediye Çeşidi</div><div class="stat-val" id="st-gifts">0</div><div class="stat-note">katalogdaki hediye</div></div>
+    <div class="stat"><div class="stat-lbl">Hariç Stok</div><div class="stat-val" id="st-excl">0</div><div class="stat-note">kural dışı tutulan</div></div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+    <div class="card"><div class="card-hd"><span class="card-title">Son Kurallar</span></div><div style="padding:0;"><table><thead><tr><th>Kural</th><th>Periyot</th><th>Hediye</th></tr></thead><tbody id="db-rules"></tbody></table></div></div>
+    <div class="card"><div class="card-hd"><span class="card-title">Hediye Kataloğu</span></div><div style="padding:0;"><table><thead><tr><th>Hediye</th><th>Değer</th><th>Stok</th></tr></thead><tbody id="db-gifts"></tbody></table></div></div>
+  </div>
+</div>
+
+<!-- KURALLAR -->
+<div id="page-rules" class="page">
+  <div class="topbar">
+    <div><div class="page-title">Kampanya Kuralları</div><div class="page-sub">Çoklu koşul · VE/VEYA mantığı · çoklu hediye</div></div>
+    <button class="btn btn-primary btn-sm" onclick="openRuleModal()">+ Yeni Kural</button>
+  </div>
+  <div id="rules-container"></div>
+</div>
+
+<!-- ÜRÜN ÖZELLİKLERİ -->
+<div id="page-features" class="page">
+  <div class="topbar">
+    <div><div class="page-title">Ürün Özellikleri</div><div class="page-sub">Kural koşullarında kullanılacak özellik grupları</div></div>
+    <button class="btn btn-primary btn-sm" onclick="openFeatModal()">+ Yeni Özellik</button>
+  </div>
+  <div id="features-container"></div>
+</div>
+
+<!-- HEDİYELER -->
+<div id="page-gifts" class="page">
+  <div class="topbar">
+    <div><div class="page-title">Hediye Kataloğu</div></div>
+    <button class="btn btn-primary btn-sm" onclick="openGiftModal()">+ Hediye Ekle</button>
+  </div>
+  <div class="card"><div style="padding:0;"><table><thead><tr><th></th><th>Hediye Adı</th><th>Değer</th><th>Stok</th><th></th></tr></thead><tbody id="gifts-tbody"></tbody></table></div></div>
+</div>
+
+<!-- HARİÇ STOKLAR -->
+<div id="page-excluded" class="page">
+  <div class="topbar"><div><div class="page-title">Hariç Stoklar</div><div class="page-sub">Tarih bazlı kampanya dışı stok kodları</div></div></div>
+  <div class="card"><div class="card-body">
+    <div id="excl-tags" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;"></div>
+    <div style="display:grid;grid-template-columns:1fr 160px auto;gap:10px;">
+      <input id="excl-code" placeholder="Stok kodu" style="font-family:var(--mono);">
+      <input id="excl-date" type="date">
+      <button class="btn btn-primary btn-sm" onclick="addExcl()">Ekle</button>
+    </div>
+  </div></div>
+  <div class="card"><div style="padding:0;"><table><thead><tr><th>Stok Kodu</th><th>Tarihten İtibaren</th><th></th></tr></thead><tbody id="excl-tbody"></tbody></table></div></div>
+</div>
+
+<!-- SİMÜLATÖR -->
+<div id="page-simulator" class="page">
+  <div class="topbar">
+    <div><div class="page-title">Hediye Simülatörü</div><div class="page-sub">Tarih · ürün tipi · inç · adet → hediye kazanımları</div></div>
+    <button class="btn btn-primary btn-sm" onclick="addSimRow()">+ Sipariş Satırı</button>
+  </div>
+  <div class="card">
+    <div class="card-hd">
+      <span class="card-title">Sipariş Girişi</span>
+      <button class="btn btn-ghost btn-xs" onclick="clearSimRows()">Temizle</button>
+    </div>
+    <div class="card-body">
+      <div style="display:grid;grid-template-columns:130px 160px 160px 90px 36px;gap:8px;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--b1);">
+        <span style="font-size:10px;color:var(--t3);font-family:var(--mono);text-transform:uppercase;padding-top:2px;">Tarih</span>
+        <span style="font-size:10px;color:var(--t3);font-family:var(--mono);text-transform:uppercase;padding-top:2px;">Ürün Tipi</span>
+        <span style="font-size:10px;color:var(--t3);font-family:var(--mono);text-transform:uppercase;padding-top:2px;">İnç / Volt</span>
+        <span style="font-size:10px;color:var(--t3);font-family:var(--mono);text-transform:uppercase;padding-top:2px;">Adet</span>
+        <span></span>
+      </div>
+      <div id="sim-rows"></div>
+      <button class="add-cond-btn" style="margin-top:8px;" onclick="addSimRow()">+ Satır Ekle</button>
+    </div>
+  </div>
+  <button class="btn btn-primary" style="width:100%;padding:12px;font-size:14px;margin-bottom:20px;" onclick="runSim()">Simülasyonu Başlat →</button>
+  <div id="sim-result" style="display:none;">
+    <div class="card">
+      <div class="card-hd">
+        <span class="card-title">Hediye Kazanımları</span>
+        <span id="sim-badge" class="badge b-gr"></span>
+      </div>
+      <div class="card-body" id="sim-output"></div>
+    </div>
+    <div class="card" id="sim-detail-card" style="display:none;">
+      <div class="card-hd"><span class="card-title">Sipariş Özeti</span></div>
+      <div class="card-body" id="sim-detail-output"></div>
+    </div>
+  </div>
+</div>
+
+<!-- SQL -->
+<div id="page-sql" class="page">
+  <div class="topbar"><div><div class="page-title">SQL Önizleme</div></div><button class="btn btn-ghost btn-sm" onclick="renderSQL()">Yenile</button></div>
+  <div id="sql-out"></div>
+</div>
+
+</main>
+</div>
+
+<!-- ══ MODAL: KURAL ══ -->
+<div class="overlay" id="modal-rule">
+<div class="modal">
+  <div class="modal-head">
+    <div class="modal-title" id="mr-title">Yeni Kural</div>
+  </div>
+  <div class="modal-body">
+    <input type="hidden" id="mr-id">
+
+    <div class="sec-label">Kural Adı</div>
+    <input id="mr-name" placeholder="örn: 15&quot; ve üzeri 30 adet lastik/jant → telefon hediye">
+
+    <div class="sec-label">Koşullar</div>
+    <div id="conditions-builder"></div>
+    <button class="add-cond-btn" onclick="addCondition()">+ Koşul Ekle</button>
+
+    <div class="sec-label" style="margin-top:16px;">Miktar & Periyot</div>
+    <div class="form-row form-3">
+      <div class="field"><label>Min Toplam Adet</label><input id="mr-qty" type="number" placeholder="örn: 30" min="1"></div>
+      <div class="field"><label>Periyot</label>
+        <select id="mr-period">
+          <option value="daily">Günlük (tek sipariş)</option>
+          <option value="weekly">Haftalık (7 gün)</option>
+          <option value="monthly">Aylık</option>
+        </select>
+      </div>
+      <div class="field"><label>Öncelik</label><input id="mr-priority" type="number" value="10" min="1"></div>
+    </div>
+
+    <div class="sec-label">Hediyeler</div>
+    <div id="gifts-builder"></div>
+    <button class="add-cond-btn" onclick="addGiftRow()">+ Hediye Ekle</button>
+
+    <div class="sec-label" style="margin-top:16px;">Ek Seçenekler</div>
+    <div class="form-row form-2">
+      <div class="field"><label>Başlangıç Tarihi</label><input id="mr-start" type="date"></div>
+      <div class="field"><label>Bitiş Tarihi</label><input id="mr-end" type="date"></div>
+    </div>
+    <div class="form-row form-2">
+      <div class="field"><label>Hediye Modu</label>
+        <select id="mr-mode">
+          <option value="threshold">Eşik aşılınca — 1 kez</option>
+          <option value="per_unit">Her N adette 1 kez</option>
+          <option value="fixed">Her gün/hafta/ay 1 kez</option>
+        </select>
+      </div>
+      <div class="field"><label>N Adet (per_unit için)</label><input id="mr-per" type="number" placeholder="örn: 10"></div>
+    </div>
+    <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--t2);cursor:pointer;margin-top:10px;">
+      <input type="checkbox" id="mr-stack" checked style="width:auto;"> Diğer kurallarla aynı anda uygulanabilir (stackable)
+    </label>
+  </div>
+  <div class="modal-foot">
+    <button class="btn btn-ghost" onclick="closeOverlay('modal-rule')">İptal</button>
+    <button class="btn btn-primary" onclick="saveRule()">Kaydet</button>
+  </div>
+</div>
+</div>
+
+<!-- ══ MODAL: ÖZELLİK ══ -->
+<div class="overlay" id="modal-feat">
+<div class="modal">
+  <div class="modal-head"><div class="modal-title">Ürün Özelliği</div></div>
+  <div class="modal-body">
+    <input type="hidden" id="mf-id">
+    <div class="form-row form-2" style="margin-bottom:12px;">
+      <div class="field"><label>Özellik Adı</label><input id="mf-name" placeholder="örn: Lastik İnç"></div>
+      <div class="field"><label>Tip</label><select id="mf-type"><option value="select">Liste</option><option value="range">Aralık</option></select></div>
+    </div>
+    <div class="sec-label">Değerler</div>
+    <div id="mf-tags" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;min-height:32px;"></div>
+    <div style="display:flex;gap:8px;">
+      <input id="mf-val" placeholder='Değer ekle (örn: 15", 19", 20V)' style="font-family:var(--mono);" onkeydown="if(event.key==='Enter')addFeatVal()">
+      <button class="btn btn-ghost btn-sm" onclick="addFeatVal()">Ekle</button>
+    </div>
+  </div>
+  <div class="modal-foot">
+    <button class="btn btn-ghost" onclick="closeOverlay('modal-feat')">İptal</button>
+    <button class="btn btn-primary" onclick="saveFeat()">Kaydet</button>
+  </div>
+</div>
+</div>
+
+<!-- ══ MODAL: HEDİYE ══ -->
+<div class="overlay" id="modal-gift">
+<div class="modal">
+  <div class="modal-head"><div class="modal-title">Hediye Ekle</div></div>
+  <div class="modal-body">
+    <input type="hidden" id="mg-id">
+    <div class="form-row form-2">
+      <div class="field"><label>Hediye Adı</label><input id="mg-name" placeholder="örn: PlayStation 5"></div>
+      <div class="field"><label>İkon</label><input id="mg-icon" placeholder="🎮" maxlength="2"></div>
+      <div class="field"><label>Tahmini Değer (₺)</label><input id="mg-val" type="number" placeholder="45000"></div>
+      <div class="field"><label>Stok</label><input id="mg-stock" type="number" placeholder="50"></div>
+    </div>
+  </div>
+  <div class="modal-foot">
+    <button class="btn btn-ghost" onclick="closeOverlay('modal-gift')">İptal</button>
+    <button class="btn btn-primary" onclick="saveGiftItem()">Kaydet</button>
+  </div>
+</div>
+</div>
+
+<script>
+const S = {
+  features: [
+    { id:'f1', name:'Lastik İnç', type:'select', values:['13"','14"','15"','16"','17"','17.5"','18"','19"','20"','21"','22"'] },
+    { id:'f2', name:'Akü Volt',   type:'select', values:['12V','20V','24V','36V','48V'] },
+    { id:'f3', name:'Ürün Tipi',  type:'select', values:['Lastik','Jant','Akü','Diğer'] },
+    { id:'f4', name:'Marka',      type:'select', values:['Michelin','Bridgestone','Continental','Pirelli','Hankook'] },
+  ],
+  gifts: [
+    { id:'g1', name:'100 Adet Subap ve 100 Adet Balans Kurşunu', icon:'🔩', value:0, stock:999 },
+    { id:'g2', name:'Bijon Tabancası',                            icon:'🔧', value:0, stock:999 },
+    { id:'g3', name:'Hava Saati',                                 icon:'🕐', value:0, stock:999 },
+    { id:'g4', name:'Dalga Kıran Kompansatör',                    icon:'⚙️', value:0, stock:999 },
+    { id:'g5', name:'3.5 Ton Lift',                               icon:'🏗️', value:0, stock:999 },
+    { id:'g6', name:'Balans Motoru',                              icon:'⚡', value:0, stock:999 },
+    { id:'g7', name:'Subap + Balans Kurşunu + Tabanca + Hava Saati', icon:'🎁', value:0, stock:999 },
+    { id:'g8', name:'Sökme Takma Makinesi',                       icon:'🛠️', value:0, stock:999 },
+  ],
+  rules: [
+    { id:'r1', name:'12 adet Lastik VEYA Jant → Hava Saati', enabled:true, period:'daily', qty:12, priority:1, mode:'threshold', per:1, stack:true, start:'2026-02-05', end:'2026-03-05',
+      conditions:[{ id:'c1', logic:null, feature:'f3', operator:'in', values:['Lastik','Jant'] }],
+      gifts:[{ giftId:'g3', qty:1 }] },
+    { id:'r2', name:'15" ve üzeri 24 adet Lastik/Jant → 3.5 Ton Lift', enabled:true, period:'daily', qty:24, priority:2, mode:'threshold', per:1, stack:true, start:'2026-02-05', end:'2026-03-05',
+      conditions:[{ id:'c1', logic:null, feature:'f1', operator:'gte', values:['15"'] },{ id:'c2', logic:'AND', feature:'f3', operator:'in', values:['Lastik','Jant'] }],
+      gifts:[{ giftId:'g5', qty:1 }] },
+    { id:'r3', name:'15" ve üzeri 30 adet Lastik/Jant → Bijon Tabancası', enabled:true, period:'daily', qty:30, priority:3, mode:'threshold', per:1, stack:true, start:'2026-02-05', end:'2026-03-05',
+      conditions:[{ id:'c1', logic:null, feature:'f1', operator:'gte', values:['15"'] },{ id:'c2', logic:'AND', feature:'f3', operator:'in', values:['Lastik','Jant'] }],
+      gifts:[{ giftId:'g2', qty:1 }] },
+    { id:'r4', name:'15" ve üzeri 60 adet karma → Hava Saati + Lift + Tabanca', enabled:true, period:'daily', qty:60, priority:4, mode:'threshold', per:1, stack:false, start:'2026-02-05', end:'2026-03-05',
+      conditions:[{ id:'c1', logic:null, feature:'f1', operator:'gte', values:['15"'] },{ id:'c2', logic:'AND', feature:'f3', operator:'in', values:['Lastik','Jant'] }],
+      gifts:[{ giftId:'g3', qty:1 },{ giftId:'g5', qty:1 },{ giftId:'g2', qty:1 }] },
+    { id:'r5', name:'20V Akü 100 adet → Dalga Kıran Kompansatör', enabled:true, period:'monthly', qty:100, priority:5, mode:'threshold', per:1, stack:true, start:'2026-02-05', end:'2026-03-05',
+      conditions:[{ id:'c1', logic:null, feature:'f2', operator:'in', values:['20V'] }],
+      gifts:[{ giftId:'g4', qty:1 }] },
+  ],
+  excluded:[ { code:'BRD-617300-25', date:'2026-02-24' }, { code:'CNT-0313035-01', date:'2026-02-20' } ],
+  simRows:[ { date:'2026-02-10', type:'Lastik', inchKey:'f1:16"', qty:20 }, { date:'2026-03-02', type:'Lastik', inchKey:'f1:16"', qty:320 } ],
+  editConditions:[], editGifts:[], mfVals:[],
+};
+
+const uid = () => '_' + Math.random().toString(36).slice(2,8);
+const featById = id => S.features.find(f => f.id === id);
+const giftById = id => S.gifts.find(g => g.id === id);
+const periodLabel = p => ({daily:'Günlük',weekly:'Haftalık',monthly:'Aylık'}[p] || p);
+const periodBadge = p => ({daily:'b-or',weekly:'b-am',monthly:'b-ac'}[p] || 'b-t3');
+const opLabel = op => ({in:'içinde',gte:'≥',lte:'≤',eq:'=',not_in:'hariç'}[op] || op);
+const closeOverlay = id => document.getElementById(id).classList.remove('open');
+
+function nav(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => {
+    if (n.getAttribute('onclick') && n.getAttribute('onclick').includes("'" + name + "'")) n.classList.add('active');
+  });
+  ({dashboard:renderDashboard, rules:renderRules, features:renderFeatures, gifts:renderGifts, excluded:renderExcluded, simulator:renderSim, sql:renderSQL})[name]?.();
+}
+
+function condLabel(c) {
+  const f = featById(c.feature);
+  if (!f) return '';
+  return f.name + ' ' + opLabel(c.operator) + ' [' + c.values.join(', ') + ']';
+}
+
+// ── DASHBOARD ──
+function renderDashboard() {
+  document.getElementById('st-rules').textContent = S.rules.filter(r => r.enabled).length;
+  document.getElementById('st-features').textContent = S.features.length;
+  document.getElementById('st-gifts').textContent = S.gifts.length;
+  document.getElementById('st-excl').textContent = S.excluded.length;
+  document.getElementById('db-rules').innerHTML = S.rules.slice(0,6).map(r =>
+    '<tr><td style="font-weight:600;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + r.name + '</td>' +
+    '<td><span class="badge ' + periodBadge(r.period) + '">' + periodLabel(r.period) + '</span></td>' +
+    '<td>' + r.gifts.map(g => giftById(g.giftId)?.icon || '').join(' ') + '</td></tr>'
+  ).join('');
+  document.getElementById('db-gifts').innerHTML = S.gifts.map(g =>
+    '<tr><td>' + g.icon + '</td><td style="font-weight:600;">' + g.name + '</td>' +
+    '<td style="font-family:var(--mono);font-size:11px;">' + g.value.toLocaleString('tr') + '₺</td>' +
+    '<td><span class="badge ' + (g.stock < 20 ? 'b-rd' : 'b-gr') + '">' + g.stock + '</span></td></tr>'
+  ).join('');
+}
+
+// ── RULES ──
+function renderRules() {
+  if (!S.rules.length) { document.getElementById('rules-container').innerHTML = '<div style="text-align:center;padding:40px;color:var(--t3);">Henüz kural yok.</div>'; return; }
+  document.getElementById('rules-container').innerHTML = S.rules.map(r => {
+    const condHtml = r.conditions.map((c, i) =>
+      '<div class="rule-cond-row">' +
+      (i > 0 ? '<span class="logic-chip ' + (c.logic === 'AND' ? 'logic-and' : 'logic-or') + '">' + c.logic + '</span>' : '<span style="font-size:10px;color:var(--t3);font-family:var(--mono);width:32px;text-align:right;flex-shrink:0;">EĞER</span>') +
+      '<span class="cond-chip">' + condLabel(c) + '</span></div>'
+    ).join('');
+    const giftHtml = r.gifts.map(g => { const gi = giftById(g.giftId); return gi ? '<div class="gift-pill">' + gi.icon + ' ' + gi.name + ' <span style="font-size:10px;opacity:.7;">×' + g.qty + '</span></div>' : ''; }).join('');
+    return '<div class="rule-card ' + (r.enabled ? '' : 'disabled') + '">' +
+      '<div class="rule-card-head">' +
+      '<span class="badge ' + periodBadge(r.period) + '">' + periodLabel(r.period) + '</span>' +
+      '<span class="rule-card-name">' + r.name + '</span>' +
+      '<span class="badge b-t3" style="font-size:9px;">≥' + r.qty + ' adet</span>' +
+      (r.stack ? '<span class="badge b-t3" style="font-size:9px;">stackable</span>' : '<span class="badge b-rd" style="font-size:9px;">exclusive</span>') +
+      '<button class="btn btn-ghost btn-xs" onclick="toggleRule(\'' + r.id + '\')">' + (r.enabled ? 'Durdur' : 'Aç') + '</button>' +
+      '<button class="btn btn-ghost btn-xs" onclick="editRule(\'' + r.id + '\')">Düzenle</button>' +
+      '<button class="btn btn-danger btn-xs" onclick="deleteRule(\'' + r.id + '\')">Sil</button>' +
+      '</div><div class="rule-card-body"><div class="rule-conditions">' + condHtml +
+      '<div style="margin-top:6px;font-size:11px;color:var(--t3);font-family:var(--mono);">' + (r.start ? r.start + ' – ' + (r.end || '∞') : 'Tarih sınırı yok') + '</div>' +
+      '</div><div class="rule-gift-area">' + giftHtml +
+      '<div class="rule-meta">' + (r.mode === 'threshold' ? 'Eşik — 1 kez' : r.mode === 'per_unit' ? 'Her ' + r.per + ' adette' : 'Sabit') + '</div>' +
+      '</div></div></div>';
+  }).join('');
+}
+
+function toggleRule(id) { const r = S.rules.find(x => x.id === id); if (r) r.enabled = !r.enabled; renderRules(); renderDashboard(); }
+function deleteRule(id) { if (!confirm('Kural silinsin mi?')) return; S.rules = S.rules.filter(x => x.id !== id); renderRules(); renderDashboard(); }
+function editRule(id) { openRuleModal(id); }
+
+// ── RULE MODAL ──
+function openRuleModal(editId) {
+  S.editConditions = [];
+  S.editGifts = [];
+  document.getElementById('mr-id').value = editId || '';
+  if (editId) {
+    const r = S.rules.find(x => x.id === editId);
+    document.getElementById('mr-title').textContent = 'Kuralı Düzenle';
+    document.getElementById('mr-name').value = r.name;
+    document.getElementById('mr-qty').value = r.qty;
+    document.getElementById('mr-period').value = r.period;
+    document.getElementById('mr-priority').value = r.priority;
+    document.getElementById('mr-mode').value = r.mode;
+    document.getElementById('mr-per').value = r.per || '';
+    document.getElementById('mr-start').value = r.start || '';
+    document.getElementById('mr-end').value = r.end || '';
+    document.getElementById('mr-stack').checked = r.stack;
+    S.editConditions = r.conditions.map(c => ({ ...c, values: [...c.values] }));
+    S.editGifts = r.gifts.map(g => ({ ...g }));
+  } else {
+    document.getElementById('mr-title').textContent = 'Yeni Kural';
+    ['mr-name','mr-qty','mr-per','mr-start','mr-end'].forEach(i => document.getElementById(i).value = '');
+    document.getElementById('mr-priority').value = 10;
+    document.getElementById('mr-period').value = 'daily';
+    document.getElementById('mr-mode').value = 'threshold';
+    document.getElementById('mr-stack').checked = true;
+    S.editConditions = [{ id: uid(), logic: null, feature: S.features[0]?.id || '', operator: 'in', values: [] }];
+    S.editGifts = [{ giftId: S.gifts[0]?.id || '', qty: 1 }];
+  }
+  renderConditionsBuilder();
+  renderGiftsBuilder();
+  document.getElementById('modal-rule').classList.add('open');
+}
+
+function renderConditionsBuilder() {
+  document.getElementById('conditions-builder').innerHTML = S.editConditions.map((c, i) => {
+    const logicBtn = i === 0
+      ? '<span style="font-size:11px;color:var(--t3);font-family:var(--mono);padding:6px 4px;display:block;">EĞER</span>'
+      : '<button class="cond-logic-pill ' + (c.logic === 'AND' ? 'and' : 'or') + '" data-role="logic-toggle" data-condid="' + c.id + '">' + c.logic + '</button>';
+    const featOpts = S.features.map(f => '<option value="' + f.id + '" ' + (f.id === c.feature ? 'selected' : '') + '>' + f.name + '</option>').join('');
+    const opOpts = [['in','İçinde (in)'],['gte','Büyük eşit (≥)'],['lte','Küçük eşit (≤)'],['not_in','Hariç']].map(([v,l]) => '<option value="' + v + '" ' + (c.operator === v ? 'selected' : '') + '>' + l + '</option>').join('');
+    const msHtml = buildMultiSelect(c.id, c.feature, c.values, c.operator);
+    return '<div class="cond-builder" id="cond-' + c.id + '">' +
+      '<div class="cond-builder-row"><div>' + logicBtn + '</div>' +
+      '<div class="field"><label>Özellik</label><select data-role="feat-select" data-condid="' + c.id + '">' + featOpts + '</select></div>' +
+      '<div class="field"><label>Operatör</label><select class="op-select" data-role="op-select" data-condid="' + c.id + '">' + opOpts + '</select></div>' +
+      '<div class="field" style="grid-column:span 1;"><label>Değer(ler)</label>' + msHtml + '</div>' +
+      '<div></div>' +
+      '<button class="del-btn" data-role="cond-del" data-condid="' + c.id + '" ' + (i === 0 ? 'style="opacity:.3;pointer-events:none;"' : '') + '>×</button>' +
+      '</div></div>';
+  }).join('');
+}
+
+// ── MULTI-SELECT (data-attribute driven, no inline JS) ──
+function buildMultiSelect(condId, featId, selected, operator) {
+  const feat = featById(featId);
+  if (!feat) return '<div style="color:var(--t3);font-size:12px;">—</div>';
+  if (operator === 'gte' || operator === 'lte') {
+    const opts = feat.values.map(v => '<option value="' + v + '" ' + (selected.includes(v) ? 'selected' : '') + '>' + v + '</option>').join('');
+    return '<select data-role="gte-select" data-condid="' + condId + '" style="font-family:var(--mono);">' + opts + '</select>';
+  }
+  return '<div class="multi-select" id="ms-' + condId + '" data-condid="' + condId + '">' +
+    '<div class="ms-trigger" id="ms-trigger-' + condId + '" data-role="ms-trigger" data-condid="' + condId + '">' +
+    '<div class="ms-chips" id="ms-chips-' + condId + '">' + msChipsHtml(condId, selected) + '</div>' +
+    '<span class="ms-arrow" id="ms-arrow-' + condId + '">▾</span></div>' +
+    '<div class="ms-dropdown" id="ms-dd-' + condId + '" style="display:none;">' +
+    '<div class="ms-select-all" data-role="ms-selectall" data-condid="' + condId + '"><span>Tümünü seç / kaldır</span></div>' +
+    '<div class="ms-options" id="ms-opts-' + condId + '">' + msOptsHtml(condId, feat.values, selected) + '</div>' +
+    '</div></div>';
+}
+
+function msChipsHtml(condId, selected) {
+  if (!selected.length) return '<span class="ms-placeholder">Seç...</span>';
+  return selected.map((v, i) =>
+    '<span class="ms-chip" data-role="ms-chip" data-idx="' + i + '">' + v +
+    '<button type="button" data-role="ms-remove" data-condid="' + condId + '" data-idx="' + i + '">×</button></span>'
+  ).join('');
+}
+
+function msOptsHtml(condId, vals, selected) {
+  return vals.map((v, i) =>
+    '<div class="ms-option' + (selected.includes(v) ? ' selected' : '') + '" data-role="ms-opt" data-condid="' + condId + '" data-idx="' + i + '">' +
+    '<div class="ms-checkbox">' + (selected.includes(v) ? '✓' : '') + '</div><span>' + v + '</span></div>'
+  ).join('');
+}
+
+function msToggle(condId) {
+  const dd = document.getElementById('ms-dd-' + condId);
+  if (!dd) return;
+  const nowOpen = dd.style.display === 'block';
+  msCloseAll();
+  if (!nowOpen) {
+    dd.style.display = 'block';
+    document.getElementById('ms-trigger-' + condId)?.classList.add('open');
+    document.getElementById('ms-arrow-' + condId)?.classList.add('open');
+  }
+}
+
+function msCloseAll() {
+  document.querySelectorAll('.ms-dropdown').forEach(d => d.style.display = 'none');
+  document.querySelectorAll('.ms-trigger').forEach(t => t.classList.remove('open'));
+  document.querySelectorAll('.ms-arrow').forEach(a => a.classList.remove('open'));
+}
+
+function msPickByIdx(condId, idx) {
+  const c = S.editConditions.find(x => x.id === condId); if (!c) return;
+  const feat = featById(c.feature); if (!feat) return;
+  const val = feat.values[idx];
+  const i = c.values.indexOf(val);
+  if (i >= 0) c.values.splice(i, 1); else c.values.push(val);
+  msRefresh(condId);
+}
+
+function msRemoveByIdx(condId, idx) {
+  const c = S.editConditions.find(x => x.id === condId); if (!c) return;
+  c.values.splice(idx, 1);
+  msRefresh(condId);
+}
+
+function msSelectAll(condId) {
+  const c = S.editConditions.find(x => x.id === condId);
+  const feat = featById(c.feature); if (!feat) return;
+  c.values = c.values.length === feat.values.length ? [] : [...feat.values];
+  msRefresh(condId);
+}
+
+function msRefresh(condId) {
+  const c = S.editConditions.find(x => x.id === condId); if (!c) return;
+  const feat = featById(c.feature);
+  const chipsEl = document.getElementById('ms-chips-' + condId);
+  if (chipsEl) chipsEl.innerHTML = msChipsHtml(condId, c.values);
+  const optsEl = document.getElementById('ms-opts-' + condId);
+  if (optsEl && feat) optsEl.innerHTML = msOptsHtml(condId, feat.values, c.values);
+}
+
+// Single global event delegation — no inline JS
+document.addEventListener('click', function(e) {
+  // ms-trigger
+  const trigger = e.target.closest('[data-role="ms-trigger"]');
+  if (trigger) { e.stopPropagation(); msToggle(trigger.dataset.condid); return; }
+
+  // ms-remove chip
+  const removeBtn = e.target.closest('[data-role="ms-remove"]');
+  if (removeBtn) { e.stopPropagation(); msRemoveByIdx(removeBtn.dataset.condid, parseInt(removeBtn.dataset.idx)); return; }
+
+  // ms-opt
+  const opt = e.target.closest('[data-role="ms-opt"]');
+  if (opt) { e.stopPropagation(); msPickByIdx(opt.dataset.condid, parseInt(opt.dataset.idx)); return; }
+
+  // ms-selectall
+  const all = e.target.closest('[data-role="ms-selectall"]');
+  if (all) { e.stopPropagation(); msSelectAll(all.dataset.condid); return; }
+
+  // logic-toggle
+  const logic = e.target.closest('[data-role="logic-toggle"]');
+  if (logic) { const c = S.editConditions.find(x => x.id === logic.dataset.condid); if (c && c.logic) { c.logic = c.logic === 'AND' ? 'OR' : 'AND'; renderConditionsBuilder(); } return; }
+
+  // cond-del
+  const del = e.target.closest('[data-role="cond-del"]');
+  if (del) { S.editConditions = S.editConditions.filter(x => x.id !== del.dataset.condid); if (S.editConditions.length) S.editConditions[0].logic = null; renderConditionsBuilder(); return; }
+
+  // close dropdowns on outside click
+  if (!e.target.closest('.multi-select')) msCloseAll();
+});
+
+document.addEventListener('change', function(e) {
+  // feature select
+  const featSel = e.target.closest('[data-role="feat-select"]');
+  if (featSel) { const c = S.editConditions.find(x => x.id === featSel.dataset.condid); if (c) { c.feature = featSel.value; c.values = []; renderConditionsBuilder(); } return; }
+
+  // operator select
+  const opSel = e.target.closest('[data-role="op-select"]');
+  if (opSel) { const c = S.editConditions.find(x => x.id === opSel.dataset.condid); if (c) { c.operator = opSel.value; c.values = []; renderConditionsBuilder(); } return; }
+
+  // gte/lte single select
+  const gteSel = e.target.closest('[data-role="gte-select"]');
+  if (gteSel) { const c = S.editConditions.find(x => x.id === gteSel.dataset.condid); if (c) c.values = [gteSel.value]; return; }
+});
+
+function addCondition() { S.editConditions.push({ id: uid(), logic: 'AND', feature: S.features[0]?.id || '', operator: 'in', values: [] }); renderConditionsBuilder(); }
+
+// ── GIFTS BUILDER ──
+function renderGiftsBuilder() {
+  document.getElementById('gifts-builder').innerHTML = S.editGifts.map((g, i) => {
+    const opts = S.gifts.map(gi => '<option value="' + gi.id + '" ' + (gi.id === g.giftId ? 'selected' : '') + '>' + gi.icon + ' ' + gi.name + '</option>').join('');
+    return '<div style="display:grid;grid-template-columns:1fr 80px 32px;gap:8px;align-items:center;margin-bottom:8px;">' +
+      '<select data-role="gift-select" data-idx="' + i + '">' + opts + '</select>' +
+      '<input type="number" value="' + g.qty + '" min="1" data-role="gift-qty" data-idx="' + i + '" style="text-align:center;">' +
+      '<button class="del-btn" data-role="gift-del" data-idx="' + i + '">×</button></div>';
+  }).join('');
+}
+
+document.addEventListener('change', function(e) {
+  const giftSel = e.target.closest('[data-role="gift-select"]');
+  if (giftSel) { S.editGifts[parseInt(giftSel.dataset.idx)].giftId = giftSel.value; return; }
+  const giftQty = e.target.closest('[data-role="gift-qty"]');
+  if (giftQty) { S.editGifts[parseInt(giftQty.dataset.idx)].qty = parseInt(giftQty.value) || 1; return; }
+});
+
+document.addEventListener('click', function(e) {
+  const giftDel = e.target.closest('[data-role="gift-del"]');
+  if (giftDel) { S.editGifts.splice(parseInt(giftDel.dataset.idx), 1); renderGiftsBuilder(); return; }
+});
+
+function addGiftRow() { S.editGifts.push({ giftId: S.gifts[0]?.id || '', qty: 1 }); renderGiftsBuilder(); }
+
+function saveRule() {
+  const editId = document.getElementById('mr-id').value;
+  const rule = {
+    id: editId || uid(), enabled: true,
+    name: document.getElementById('mr-name').value || 'İsimsiz Kural',
+    qty: parseInt(document.getElementById('mr-qty').value) || 1,
+    period: document.getElementById('mr-period').value,
+    priority: parseInt(document.getElementById('mr-priority').value) || 10,
+    mode: document.getElementById('mr-mode').value,
+    per: parseInt(document.getElementById('mr-per').value) || 1,
+    start: document.getElementById('mr-start').value,
+    end: document.getElementById('mr-end').value,
+    stack: document.getElementById('mr-stack').checked,
+    conditions: S.editConditions.map(c => ({ ...c, values: [...c.values] })),
+    gifts: S.editGifts.map(g => ({ ...g })),
+  };
+  if (editId) { const i = S.rules.findIndex(x => x.id === editId); if (i >= 0) S.rules[i] = rule; }
+  else S.rules.push(rule);
+  closeOverlay('modal-rule');
+  renderRules(); renderDashboard();
+}
+
+// ── FEATURES ──
+function renderFeatures() {
+  document.getElementById('features-container').innerHTML = S.features.map(f =>
+    '<div class="card"><div class="card-hd"><div><span class="card-title">' + f.name + '</span> <span class="badge b-t3">' + f.type + '</span></div>' +
+    '<div style="display:flex;gap:6px;">' +
+    '<button class="btn btn-ghost btn-xs" onclick="editFeat(\'' + f.id + '\')">Düzenle</button>' +
+    '<button class="btn btn-danger btn-xs" onclick="S.features=S.features.filter(x=>x.id!==\'' + f.id + '\');renderFeatures();">Sil</button>' +
+    '</div></div><div class="card-body" style="display:flex;flex-wrap:wrap;gap:6px;">' +
+    f.values.map(v => '<span style="background:var(--s3);border:1px solid var(--b2);border-radius:4px;padding:3px 9px;font-size:12px;font-family:var(--mono);">' + v + '</span>').join('') +
+    '</div></div>'
+  ).join('');
+}
+
+function openFeatModal(editId) {
+  S.mfVals = editId ? [...(S.features.find(f => f.id === editId)?.values || [])] : [];
+  document.getElementById('mf-id').value = editId || '';
+  document.getElementById('mf-name').value = editId ? S.features.find(f => f.id === editId)?.name || '' : '';
+  renderMfTags();
+  document.getElementById('modal-feat').classList.add('open');
+}
+function editFeat(id) { openFeatModal(id); }
+function renderMfTags() {
+  document.getElementById('mf-tags').innerHTML = S.mfVals.map((v, i) =>
+    '<span style="display:inline-flex;align-items:center;gap:4px;background:var(--s3);border:1px solid var(--b2);border-radius:4px;padding:3px 8px;font-size:12px;font-family:var(--mono);">' + v +
+    '<button style="background:none;border:none;color:var(--t3);cursor:pointer;font-size:13px;" onclick="S.mfVals.splice(' + i + ',1);renderMfTags();">×</button></span>'
+  ).join('');
+}
+function addFeatVal() {
+  const v = document.getElementById('mf-val').value.trim();
+  if (v && !S.mfVals.includes(v)) { S.mfVals.push(v); renderMfTags(); document.getElementById('mf-val').value = ''; }
+}
+function saveFeat() {
+  const editId = document.getElementById('mf-id').value;
+  const feat = { id: editId || uid(), name: document.getElementById('mf-name').value || 'Özellik', type: document.getElementById('mf-type').value, values: [...S.mfVals] };
+  if (editId) { const i = S.features.findIndex(f => f.id === editId); if (i >= 0) S.features[i] = feat; }
+  else S.features.push(feat);
+  closeOverlay('modal-feat'); renderFeatures();
+}
+
+// ── GIFTS ──
+function renderGifts() {
+  document.getElementById('gifts-tbody').innerHTML = S.gifts.map(g =>
+    '<tr><td style="font-size:18px;">' + g.icon + '</td><td style="font-weight:700;">' + g.name + '</td>' +
+    '<td style="font-family:var(--mono);font-size:11px;">' + g.value.toLocaleString('tr') + '₺</td>' +
+    '<td><span class="badge ' + (g.stock < 20 ? 'b-rd' : g.stock < 50 ? 'b-am' : 'b-gr') + '">' + g.stock + '</span></td>' +
+    '<td><button class="btn btn-danger btn-xs" onclick="S.gifts=S.gifts.filter(x=>x.id!==\'' + g.id + '\');renderGifts();">Sil</button></td></tr>'
+  ).join('');
+}
+function openGiftModal() { ['mg-id','mg-name','mg-icon','mg-val','mg-stock'].forEach(i => document.getElementById(i).value = ''); document.getElementById('modal-gift').classList.add('open'); }
+function saveGiftItem() {
+  S.gifts.push({ id: uid(), name: document.getElementById('mg-name').value || 'Hediye', icon: document.getElementById('mg-icon').value || '🎁', value: parseInt(document.getElementById('mg-val').value) || 0, stock: parseInt(document.getElementById('mg-stock').value) || 0 });
+  closeOverlay('modal-gift'); renderGifts(); renderDashboard();
+}
+
+// ── EXCLUDED ──
+function renderExcluded() {
+  document.getElementById('excl-tags').innerHTML = S.excluded.map((e, i) =>
+    '<span style="display:inline-flex;align-items:center;gap:6px;background:var(--s3);border:1px solid var(--b2);border-radius:var(--r6);padding:4px 10px;font-size:12px;font-family:var(--mono);">' + e.code +
+    ' <span style="color:var(--t3);font-size:10px;">' + e.date + '</span>' +
+    '<button style="background:none;border:none;color:var(--t3);cursor:pointer;" onclick="S.excluded.splice(' + i + ',1);renderExcluded();">×</button></span>'
+  ).join('');
+  document.getElementById('excl-tbody').innerHTML = S.excluded.map((e, i) =>
+    '<tr><td style="font-family:var(--mono);">' + e.code + '</td><td style="font-family:var(--mono);">' + e.date + '</td>' +
+    '<td><button class="btn btn-danger btn-xs" onclick="S.excluded.splice(' + i + ',1);renderExcluded();">Kaldır</button></td></tr>'
+  ).join('');
+}
+function addExcl() {
+  const c = document.getElementById('excl-code').value.trim(), d = document.getElementById('excl-date').value;
+  if (c && d) { S.excluded.push({ code: c, date: d }); document.getElementById('excl-code').value = ''; renderExcluded(); }
+}
+
+// ── SIMULATOR ──
+function renderSim() {
+  // Get unique product types and inch/volt features for dropdowns
+  const typeFeature = S.features.find(f => f.name.includes('Tip') || f.name.includes('tip')) || S.features[2];
+  const inchFeature = S.features.find(f => f.name.includes('İnç') || f.name.includes('inç') || f.name.includes('Volt') || f.name.includes('volt')) || S.features[0];
+
+  document.getElementById('sim-rows').innerHTML = S.simRows.map((r, i) => {
+    // Type dropdown (Lastik/Jant/Akü etc)
+    const typeOpts = (typeFeature?.values || []).map(v =>
+      '<option value="' + v + '" ' + ((r.type || '') === v ? 'selected' : '') + '>' + v + '</option>'
+    ).join('');
+
+    // Inch/Volt dropdown — show all value features combined
+    const allValFeatures = S.features.filter(f => f.id !== typeFeature?.id);
+    let inchOpts = '<option value="">— Seç —</option>';
+    allValFeatures.forEach(f => {
+      inchOpts += '<optgroup label="' + f.name + '">';
+      inchOpts += f.values.map(v =>
+        '<option value="' + f.id + ':' + v + '" ' + (r.inchKey === f.id + ':' + v ? 'selected' : '') + '>' + v + '</option>'
+      ).join('');
+      inchOpts += '</optgroup>';
+    });
+
+    return '<div style="display:grid;grid-template-columns:130px 160px 160px 90px 36px;gap:8px;align-items:center;margin-bottom:8px;">' +
+      '<input type="date" value="' + r.date + '" data-role="sim-date" data-idx="' + i + '">' +
+      '<select data-role="sim-type" data-idx="' + i + '">' + typeOpts + '</select>' +
+      '<select data-role="sim-inch" data-idx="' + i + '" style="font-family:var(--mono);">' + inchOpts + '</select>' +
+      '<input type="number" value="' + r.qty + '" min="1" data-role="sim-qty" data-idx="' + i + '" style="text-align:center;">' +
+      '<button class="del-btn" data-role="sim-del" data-idx="' + i + '">×</button></div>';
+  }).join('');
+}
+
+function clearSimRows() { S.simRows = []; renderSim(); document.getElementById('sim-result').style.display='none'; }
+
+document.addEventListener('change', function(e) {
+  const sd = e.target.closest('[data-role="sim-date"]'); if (sd) { S.simRows[parseInt(sd.dataset.idx)].date = sd.value; return; }
+  const st = e.target.closest('[data-role="sim-type"]'); if (st) { S.simRows[parseInt(st.dataset.idx)].type = st.value; return; }
+  const si = e.target.closest('[data-role="sim-inch"]'); if (si) { S.simRows[parseInt(si.dataset.idx)].inchKey = si.value; return; }
+  const sq = e.target.closest('[data-role="sim-qty"]'); if (sq) { S.simRows[parseInt(sq.dataset.idx)].qty = parseInt(sq.value)||0; return; }
+});
+document.addEventListener('click', function(e) {
+  const sdel = e.target.closest('[data-role="sim-del"]'); if (sdel) { S.simRows.splice(parseInt(sdel.dataset.idx),1); renderSim(); return; }
+});
+
+function addSimRow() {
+  const typeFeature = S.features.find(f => f.name.includes('Tip') || f.name.includes('tip')) || S.features[2];
+  const firstOtherFeat = S.features.find(f => f.id !== typeFeature?.id);
+  S.simRows.push({
+    date: new Date().toISOString().slice(0,10),
+    type: typeFeature?.values[0] || '',
+    inchKey: firstOtherFeat ? firstOtherFeat.id + ':' + firstOtherFeat.values[0] : '',
+    qty: 10
+  });
+  renderSim();
+}
+
+function runSim() {
+  if (!S.simRows.length) { alert('Lütfen en az bir sipariş satırı ekleyin.'); return; }
+
+  // Normalize rows
+  const rows = S.simRows.map(r => {
+    const parts = (r.inchKey || '').split(':');
+    const featId = parts[0] || '';
+    const featVal = parts.slice(1).join(':') || '';
+    return { date: r.date, type: r.type || '', featId, featVal, qty: parseInt(r.qty) || 0 };
+  }).filter(r => r.qty > 0 && r.date);
+
+  if (!rows.length) { alert('Geçerli sipariş satırı bulunamadı.'); return; }
+
+  const typeFeature = S.features.find(f => f.name.includes('Tip') || f.name.includes('tip')) || S.features[2];
+
+  // Check if a single row matches a single condition
+  function rowMatchesCond(row, c) {
+    const feat = featById(c.feature); if (!feat) return false;
+    let rowVals = [];
+    if (c.feature === typeFeature?.id) {
+      rowVals = [row.type];
+    } else if (c.feature === row.featId) {
+      rowVals = [row.featVal];
+    } else {
+      return false;
+    }
+    if (c.operator === 'in')     return rowVals.some(rv => c.values.includes(rv));
+    if (c.operator === 'not_in') return !rowVals.some(rv => c.values.includes(rv));
+    if (c.operator === 'gte') { const thr = parseFloat(c.values[0]); return rowVals.some(rv => { const n = parseFloat(rv); return !isNaN(n) && n >= thr; }); }
+    if (c.operator === 'lte') { const thr = parseFloat(c.values[0]); return rowVals.some(rv => { const n = parseFloat(rv); return !isNaN(n) && n <= thr; }); }
+    return false;
+  }
+
+  // Check if a row matches the rule (AND/OR across conditions)
+  function rowMatchesRule(row, rule) {
+    let pass = true;
+    rule.conditions.forEach((c, i) => {
+      const m = rowMatchesCond(row, c);
+      if (i === 0) pass = m;
+      else if (c.logic === 'AND') pass = pass && m;
+      else if (c.logic === 'OR')  pass = pass || m;
+    });
+    return pass;
+  }
+
+  // ── GÜNLÜK TOPLAM HESABI — CASCADE ──
+  // 42 adet → 30 eşiği: tabanca kazan, kalan 12 → 12 eşiği: saat kazan, kalan 0 → dur
+  // Her adımda en yüksek geçilen eşik seçilir, o eşik kadar adet düşülür, kalan ile devam edilir.
+
+  const dailyRules   = S.rules.filter(r => r.enabled && r.period === 'daily').sort((a,b) => b.qty - a.qty);
+  const weeklyRules  = S.rules.filter(r => r.enabled && r.period === 'weekly').sort((a,b) => b.qty - a.qty);
+  const monthlyRules = S.rules.filter(r => r.enabled && r.period === 'monthly').sort((a,b) => b.qty - a.qty);
+
+  const results = [];
+
+  // ── GÜNLÜK CASCADE ──
+  const allDates = [...new Set(rows.map(r => r.date))].sort();
+  allDates.forEach(date => {
+    const dayRows = rows.filter(r => r.date === date);
+    const usedRuleIds = new Set(); // bir kural aynı günde sadece 1 kez tetiklenebilir
+
+    // Her gün için: tüm uygun satırların toplam adeti
+    // Cascade: kalan adet > 0 olduğu sürece döngü devam eder
+    let remaining = dayRows.reduce((s, r) => {
+      // Herhangi bir aktif günlük kuralla eşleşen satırları say
+      const matchesAny = dailyRules.some(rule => rowMatchesRule(r, rule));
+      return matchesAny ? s + r.qty : s;
+    }, 0);
+
+    let iteration = 0;
+    while (remaining > 0 && iteration < 20) {
+      iteration++;
+      // En yüksek eşikten başlayarak kalan adete göre ilk geçilen kuralı bul
+      let bestRule = null;
+      for (const rule of dailyRules) {
+        if (usedRuleIds.has(rule.id)) continue; // zaten kullanıldı
+        // Bu kural için o gün eşleşen satırların toplamı (remaining ile sınırlı)
+        const ruleMatchQty = Math.min(
+          dayRows.filter(r => rowMatchesRule(r, rule)).reduce((s, r) => s + r.qty, 0),
+          remaining
+        );
+        if (ruleMatchQty >= rule.qty) {
+          bestRule = rule;
+          break; // en yüksek eşikten sıralı geldiği için ilk bulunan en iyisi
+        }
+      }
+      if (!bestRule) break; // kalan adet hiçbir eşiği geçmiyor
+
+      usedRuleIds.add(bestRule.id);
+      const cnt = bestRule.mode === 'threshold' ? 1 : Math.floor(remaining / (bestRule.per || bestRule.qty));
+      const consumed = bestRule.qty * cnt; // tüketilen adet
+      remaining -= consumed;
+
+      results.push({
+        rule: bestRule,
+        giftCount: cnt,
+        detail: date + ': ' + consumed + ' adet tüketildi (eşik: ' + bestRule.qty + ', kalan: ' + remaining + ')'
+      });
+    }
+  });
+
+  // ── HAFTALIK: 7 günlük kayan pencere ──
+  weeklyRules.forEach(rule => {
+    const matching = rows.filter(r => rowMatchesRule(r, rule));
+    if (!matching.length) return;
+    const dates = [...new Set(matching.map(r => r.date))].sort();
+    const used = {};
+    dates.forEach(end => {
+      const e = new Date(end), s = new Date(e); s.setDate(s.getDate() - 6);
+      const winRows = matching.filter(r => { const d = new Date(r.date); return d >= s && d <= e; });
+      const wq = winRows.reduce((a, r) => a + r.qty - (used[r.date] || 0), 0);
+      if (wq >= rule.qty) {
+        const cnt = rule.mode === 'threshold' ? 1 : Math.floor(wq / (rule.per || rule.qty));
+        results.push({ rule, giftCount: cnt, detail: s.toISOString().slice(0,10) + ' – ' + end + ': ' + wq + ' adet' });
+        winRows.forEach(r => { used[r.date] = (used[r.date] || 0) + r.qty; });
+      }
+    });
+  });
+
+  // ── AYLIK: dönem toplamı ──
+  monthlyRules.forEach(rule => {
+    const total = rows.filter(r => rowMatchesRule(r, rule)).reduce((s, r) => s + r.qty, 0);
+    if (total >= rule.qty) {
+      const cnt = rule.mode === 'threshold' ? 1 : Math.floor(total / (rule.per || rule.qty));
+      results.push({ rule, giftCount: cnt, detail: 'Toplam ' + total + ' adet (aylık)' });
+    }
+  });
+
+  // Render results
+  document.getElementById('sim-badge').textContent = results.length + ' kural tetiklendi';
+
+  if (results.length === 0) {
+    document.getElementById('sim-output').innerHTML =
+      '<div style="text-align:center;padding:24px;color:var(--t3);font-size:13px;">Hiçbir kural tetiklenmedi.<br><span style="font-size:11px;">Sipariş miktarları veya tarihler koşulları karşılamıyor olabilir.</span></div>';
+  } else {
+    document.getElementById('sim-output').innerHTML = results.map(res => {
+      const giftTags = res.rule.gifts.map(g => {
+        const gi = giftById(g.giftId);
+        return gi ? '<span style="display:inline-flex;align-items:center;gap:6px;background:var(--grbg);border:1px solid rgba(62,207,142,.25);border-radius:var(--r6);padding:6px 14px;font-size:13px;font-weight:700;color:var(--gr);">' +
+          gi.icon + ' ' + gi.name + ' <span style="background:rgba(62,207,142,.2);border-radius:4px;padding:1px 7px;font-size:11px;">×' + (g.qty * res.giftCount) + '</span></span>' : '';
+      }).join('');
+      return '<div style="background:var(--s2);border:1px solid var(--b1);border-radius:var(--r10);padding:16px;margin-bottom:10px;">' +
+        '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:10px;">' +
+        '<div><div style="font-size:14px;font-weight:700;margin-bottom:3px;">' + res.rule.name + '</div>' +
+        '<div style="font-size:11px;color:var(--t2);font-family:var(--mono);">' + res.detail + '</div></div>' +
+        '<span class="badge ' + periodBadge(res.rule.period) + '" style="flex-shrink:0;">' + periodLabel(res.rule.period) + '</span></div>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:8px;">' + giftTags + '</div></div>';
+    }).join('');
+  }
+
+  // Detail table
+  const detailHtml = rows.map(r => {
+    const feat = featById(r.featId);
+    return '<tr><td style="font-family:var(--mono);font-size:12px;">' + r.date + '</td>' +
+      '<td>' + r.type + '</td>' +
+      '<td style="font-family:var(--mono);">' + (feat ? feat.name + ': ' : '') + r.featVal + '</td>' +
+      '<td style="text-align:right;font-family:var(--mono);font-weight:700;">' + r.qty + '</td></tr>';
+  }).join('');
+  document.getElementById('sim-detail-output').innerHTML =
+    '<table><thead><tr><th>Tarih</th><th>Ürün Tipi</th><th>Özellik</th><th style="text-align:right;">Adet</th></tr></thead><tbody>' + detailHtml + '</tbody></table>';
+  document.getElementById('sim-detail-card').style.display = 'block';
+  document.getElementById('sim-result').style.display = 'block';
+}
+
+// ── SQL ──
+function renderSQL() {
+  const blocks = [];
+  const excSQL = S.excluded.length === 0 ? '<span class="cm">-- tanımlı değil</span>'
+    : 'INSERT INTO @excluded_stock\n' + S.excluded.map(e => "  '" + e.code + "' -- " + e.date + ' itibaren').join('\n');
+  blocks.push({ title: 'Hariç Stok', sql: excSQL });
+  S.rules.filter(r => r.enabled).forEach(r => {
+    const conds = r.conditions.map((c, i) => {
+      let expr = '';
+      if (c.operator === 'in') expr = 'feat_' + c.feature + " IN ('" + c.values.join("','") + "')";
+      else if (c.operator === 'not_in') expr = 'feat_' + c.feature + " NOT IN ('" + c.values.join("','") + "')";
+      else if (c.operator === 'gte') expr = 'CAST(feat_' + c.feature + ' AS float) >= ' + c.values[0];
+      else if (c.operator === 'lte') expr = 'CAST(feat_' + c.feature + ' AS float) <= ' + c.values[0];
+      return (i === 0 ? '' : ' ' + c.logic + ' ') + expr;
+    }).join('');
+    const giftsComment = r.gifts.map(g => giftById(g.giftId)?.name || g.giftId).join(', ');
+    blocks.push({ title: 'Kural: ' + r.name, sql:
+      '-- Hediye: ' + giftsComment + ' | ' + periodLabel(r.period) + ' | Min: ' + r.qty + ' adet\n' +
+      'SELECT cari_kod' + (r.period === 'daily' ? ', orderdate' : '') + ', SUM(qty) AS total_qty\n' +
+      'FROM #line_flags\nWHERE ' + conds + '\n' +
+      'GROUP BY cari_kod' + (r.period === 'daily' ? ', orderdate' : '') + '\n' +
+      'HAVING SUM(qty) >= ' + r.qty + ';'
+    });
+  });
+  document.getElementById('sql-out').innerHTML = blocks.map(b =>
+    '<div class="card"><div class="card-hd"><span class="card-title">' + b.title + '</span></div>' +
+    '<div class="card-body"><div class="sql-pre">' + b.sql + '</div></div></div>'
+  ).join('');
+}
+
+// ── INIT ──
+renderDashboard();
+
+// Expose to global scope for inline onclick handlers
+window.nav = nav;
+window.condLabel = condLabel;
+window.renderDashboard = renderDashboard;
+window.renderRules = renderRules;
+window.toggleRule = toggleRule;
+window.deleteRule = deleteRule;
+window.editRule = editRule;
+window.openRuleModal = openRuleModal;
+window.renderConditionsBuilder = renderConditionsBuilder;
+window.buildMultiSelect = buildMultiSelect;
+window.msChipsHtml = msChipsHtml;
+window.msOptsHtml = msOptsHtml;
+window.msToggle = msToggle;
+window.msCloseAll = msCloseAll;
+window.msPickByIdx = msPickByIdx;
+window.msRemoveByIdx = msRemoveByIdx;
+window.msSelectAll = msSelectAll;
+window.msRefresh = msRefresh;
+window.addCondition = addCondition;
+window.renderGiftsBuilder = renderGiftsBuilder;
+window.addGiftRow = addGiftRow;
+window.saveRule = saveRule;
+window.renderFeatures = renderFeatures;
+window.openFeatModal = openFeatModal;
+window.editFeat = editFeat;
+window.renderMfTags = renderMfTags;
+window.addFeatVal = addFeatVal;
+window.saveFeat = saveFeat;
+window.renderGifts = renderGifts;
+window.openGiftModal = openGiftModal;
+window.saveGiftItem = saveGiftItem;
+window.renderExcluded = renderExcluded;
+window.addExcl = addExcl;
+window.renderSim = renderSim;
+window.clearSimRows = clearSimRows;
+window.addSimRow = addSimRow;
+window.runSim = runSim;
+window.renderSQL = renderSQL;
+</script>
+</body>
+</html>
